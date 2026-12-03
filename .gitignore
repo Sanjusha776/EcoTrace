@@ -1,0 +1,59 @@
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.cache/
+.vite/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+*-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+
+# Temporary files
+.tmp-*
+.claude-replay.*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor settings
+.vscode/
+
+# Figma Make generated design context
+/.figma/design-context/
+
+# Platform-managed agent state
+.plugins/
+.opencode-skills/
+
+# Vite temporary files
+vite.config.*.timestamp-*
+
+
+# Figma files
+.figma/
+
+# AI assistant configuration and instructions
+AGENTS.md
+CLAUDE.md
+
+# Platform-managed agent files
+.plugins/
+.opencode-skills/

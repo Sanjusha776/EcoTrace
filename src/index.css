@@ -1,0 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --color-pink-50: #fff0f5;
+  --color-pink-100: #ffe0ec;
+  --color-pink-200: #ffc2d9;
+  --color-pink-300: #ff96bc;
+  --color-pink-400: #ff6699;
+  --color-pink-500: #f7457e;
+  --color-green-50: #f0faf4;
+  --color-green-100: #dcf5e7;
+  --color-green-200: #b8eacd;
+  --color-green-300: #7dd4a8;
+  --color-green-400: #4dba85;
+  --color-green-500: #2fa86a;
+  --font-poppins: 'Poppins', sans-serif;
+}
+
+* {
+  font-family: 'Poppins', sans-serif;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: #fff5f8;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 0;
+  background: transparent;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
