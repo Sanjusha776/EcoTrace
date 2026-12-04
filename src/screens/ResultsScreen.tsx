@@ -48,6 +48,13 @@ const CATS = [
     key: "food",
     icon: "🥗",
     label: "Food",
+    color: "#5b5fc7",
+    track: "#eef2ff",
+  },
+  {
+    key: "waste",
+    icon: "♻️",
+    label: "Waste Disposal",
     color: "#2fa86a",
     track: "#f0faf4",
   },
@@ -178,6 +185,13 @@ const TIPS: Record<
     description:
       "Try more plant-based meals and reduce unnecessary food waste.",
     icon: "🌱",
+  },
+
+  waste: {
+    title: "Reduce waste sent to landfill",
+    description:
+      "Separate recyclable materials, compost food scraps where possible, and avoid unnecessary disposable products.",
+    icon: "♻️",
   },
 };
 
@@ -697,7 +711,7 @@ export default function ResultsScreen({
                 alignItems: "center",
                 gap: "13px",
                 boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-                border: "1px solid #d8d9f5",
+                border: "1px solid #b8e6d0",
               }}
             >
               <div
@@ -705,7 +719,7 @@ export default function ResultsScreen({
                   width: "44px",
                   height: "44px",
                   borderRadius: "13px",
-                  background: "#eef2ff",
+                  background: "#f0faf4",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -724,7 +738,7 @@ export default function ResultsScreen({
                     margin: "0 0 3px",
                   }}
                 >
-                  Estimated household waste
+                  Your share of household waste
                 </p>
 
                 <p
@@ -742,7 +756,7 @@ export default function ResultsScreen({
                 style={{
                   fontSize: "19px",
                   fontWeight: 800,
-                  color: "#5b5fc7",
+                  color: "#2fa86a",
                   whiteSpace: "nowrap",
                 }}
               >
@@ -758,9 +772,10 @@ export default function ResultsScreen({
                 lineHeight: 1.5,
               }}
             >
-              Waste quantity is tracked separately and is not included
-              in your carbon footprint total. One bag is assumed to
-              weigh 0.75 kg.
+              This is your share of the physical waste generated.
+              Estimated landfill-disposal emissions are included in
+              the Waste Disposal category above. One bag is assumed
+              to weigh 0.75 kg.
             </p>
 
             {userData.recycledToday === "yes" && (
@@ -829,9 +844,10 @@ export default function ResultsScreen({
             fontStyle: "italic",
           }}
         >
-          * This daily carbon result includes only transport, energy
-          and food emissions. Values are simplified estimates, not
-          precise measurements. Waste is tracked separately.
+          * This daily carbon result includes estimated transport,
+          energy, food and waste-disposal emissions. Waste-disposal
+          emissions are simplified estimates attributed to the waste
+          recorded for the day, not same-day methane measurements.
         </p>
 
         {/* ==================================================

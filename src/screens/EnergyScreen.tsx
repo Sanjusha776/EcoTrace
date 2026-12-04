@@ -34,10 +34,16 @@ export default function EnergyScreen({
   onBack,
   onContinue,
 }: Props) {
-
   const set = (k: keyof UserData, v: string) => {
     setUserData({ ...userData, [k]: v });
   };
+
+  const householdSize = Number(userData.householdSize);
+
+  const householdSizeReady =
+    Number.isInteger(householdSize) &&
+    householdSize >= 1 &&
+    householdSize <= 20;
 
   const cookingDetailsReady =
     !!userData.cooking &&
@@ -46,6 +52,7 @@ export default function EnergyScreen({
     (userData.cooking !== "wood" || !!userData.cookingFuel);
 
   const ready = !!(
+    householdSizeReady &&
     userData.electricity &&
     cookingDetailsReady
   );
@@ -70,56 +77,77 @@ export default function EnergyScreen({
     outline: "none",
   };
 
+  const headingStyle: React.CSSProperties = {
+    fontSize: "20px",
+    fontWeight: 800,
+    color: "#0f172a",
+    margin: "0 0 12px",
+    letterSpacing: "-0.02em",
+  };
+
   return (
     <div
       style={{
         minHeight: "844px",
         background: "#fff5f8",
-        padding: "56px 24px 32px",
+        padding: "32px 24px 32px",
       }}
     >
       <BackButton onClick={onBack} />
       <ProgressBar step={step} total={total} />
 
-      <div style={{ marginTop: "20px", marginBottom: "22px" }}>
-        <div style={{ fontSize: "38px", marginBottom: "6px" }}>⚡</div>
+      {/* HEADER */}
 
+      <div style={{ marginTop: "32px", marginBottom: "30px" }}>
         <h1
           style={{
             fontSize: "24px",
             fontWeight: 800,
             color: "#0f172a",
-            margin: "0 0 4px",
+            margin: 0,
             letterSpacing: "-0.02em",
           }}
         >
           Home Energy
         </h1>
-
-        <p
-          style={{
-            fontSize: "13px",
-            color: "#64748b",
-            margin: 0,
-            lineHeight: 1.5,
-          }}
-        >
-          Home energy is one of the biggest contributors to household emissions.
-        </p>
       </div>
 
-      {/* Electricity usage */}
-      <div style={{ marginBottom: "22px" }}>
-        <p
-          style={{
-            fontSize: "13px",
-            fontWeight: 700,
-            color: "#0f172a",
-            margin: "0 0 10px",
-          }}
-        >
-          Monthly electricity usage{" "}
-          <span style={{ color: "#e8406e" }}>*</span>
+      {/* HOUSEHOLD SIZE */}
+
+      <div style={{ marginBottom: "30px" }}>
+        <p style={headingStyle}>
+          How many people live in your household?
+        </p>
+
+        <input
+          type="number"
+          min="1"
+          max="20"
+          step="1"
+          value={userData.householdSize || ""}
+          onChange={(e) => set("householdSize", e.target.value)}
+          placeholder="Enter number of people"
+          style={inputStyle}
+        />
+
+        {userData.householdSize !== "" && !householdSizeReady && (
+          <p
+            style={{
+              fontSize: "11px",
+              color: "#e8406e",
+              marginTop: "6px",
+            }}
+          >
+            Please enter a whole number between 1 and 20.
+          </p>
+        )}
+      </div>
+
+      {/* ELECTRICITY USAGE */}
+
+      <div style={{ marginBottom: "30px" }}>
+        <p style={headingStyle}>
+          Monthly electricity usage
         </p>
 
         <div
@@ -135,6 +163,7 @@ export default function EnergyScreen({
             return (
               <button
                 key={e.id}
+                type="button"
                 onClick={() => set("electricity", e.id)}
                 style={{
                   padding: "14px",
@@ -148,7 +177,9 @@ export default function EnergyScreen({
                   transition: "all 0.18s",
                 }}
               >
-                <span style={{ fontSize: "24px" }}>{e.icon}</span>
+                <span style={{ fontSize: "24px" }}>
+                  {e.icon}
+                </span>
 
                 <div style={{ flex: 1, textAlign: "left" }}>
                   <p
@@ -206,18 +237,11 @@ export default function EnergyScreen({
         </div>
       </div>
 
-      {/* Cooking method */}
-      <div style={{ marginBottom: "32px" }}>
-        <p
-          style={{
-            fontSize: "13px",
-            fontWeight: 700,
-            color: "#0f172a",
-            margin: "0 0 10px",
-          }}
-        >
-          Primary cooking method{" "}
-          <span style={{ color: "#e8406e" }}>*</span>
+      {/* COOKING METHOD */}
+
+      <div style={{ marginBottom: "30px" }}>
+        <p style={headingStyle}>
+          Primary cooking method
         </p>
 
         <div
@@ -233,6 +257,7 @@ export default function EnergyScreen({
             return (
               <button
                 key={c.id}
+                type="button"
                 onClick={() => selectCooking(c.id)}
                 style={{
                   borderRadius: "14px",
@@ -248,7 +273,9 @@ export default function EnergyScreen({
                   position: "relative",
                 }}
               >
-                <span style={{ fontSize: "26px" }}>{c.icon}</span>
+                <span style={{ fontSize: "26px" }}>
+                  {c.icon}
+                </span>
 
                 <span
                   style={{
@@ -294,7 +321,8 @@ export default function EnergyScreen({
           })}
         </div>
 
-        {/* Cooking consumption questions */}
+        {/* COOKING CONSUMPTION QUESTIONS */}
+
         {userData.cooking && (
           <div style={{ marginTop: "18px" }}>
             <p

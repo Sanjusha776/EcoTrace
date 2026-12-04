@@ -50,6 +50,9 @@ export default function TransportScreen({
   const [distanceError, setDistanceError] =
     useState("");
 
+  const [showJourneyInfo, setShowJourneyInfo] =
+    useState(false);
+
   const usesVehicle =
     userData.transport === "car" ||
     userData.transport === "motorbike";
@@ -84,22 +87,18 @@ export default function TransportScreen({
     setDistanceError("");
 
     try {
-      // Get source coordinates.
       const sourceCoordinates =
         await geocodeBengaluru(source);
 
-      // Get destination coordinates.
       const destinationCoordinates =
         await geocodeBengaluru(destination);
 
-      // Calculate route distance.
       const distanceKm = await calculateDistance(
         sourceCoordinates,
         destinationCoordinates,
         transport
       );
 
-      // Save distance and coordinates.
       setUserData({
         ...userData,
         distanceKm,
@@ -128,7 +127,7 @@ export default function TransportScreen({
       style={{
         minHeight: "844px",
         background: "#fff5f8",
-        padding: "56px 24px 32px",
+        padding: "32px 24px 32px",
       }}
     >
       <BackButton onClick={onBack} />
@@ -142,61 +141,30 @@ export default function TransportScreen({
 
       <div
         style={{
-          marginTop: "20px",
+          marginTop: "32px",
           marginBottom: "22px",
         }}
       >
-        <div
-          style={{
-            fontSize: "38px",
-            marginBottom: "6px",
-          }}
-        >
-          🚗
-        </div>
-
         <h1
           style={{
-            fontSize: "24px",
+            fontSize: "20px",
             fontWeight: 800,
             color: "#0f172a",
-            margin: "0 0 4px",
+            margin: 0,
             letterSpacing: "-0.02em",
           }}
         >
-          Getting Around
-        </h1>
-
-        <p
-          style={{
-            fontSize: "13px",
-            color: "#64748b",
-            margin: 0,
-          }}
-        >
           How did you travel today?
-        </p>
+        </h1>
       </div>
 
       {/* TRANSPORT MODE */}
 
       <div
         style={{
-          marginBottom: "22px",
+          marginBottom: "30px",
         }}
       >
-        <p
-          style={{
-            fontSize: "13px",
-            fontWeight: 700,
-            color: "#0f172a",
-            margin: "0 0 10px",
-          }}
-        >
-          Main mode of transport{" "}
-          <span style={{ color: "#e8406e" }}>*</span>
-        </p>
-
         <div
           style={{
             display: "grid",
@@ -297,31 +265,70 @@ export default function TransportScreen({
 
       <div
         style={{
-          marginBottom: "22px",
+          marginBottom: "30px",
         }}
       >
-        <h3
+        <div
           style={{
-            fontSize: "15px",
-            fontWeight: 800,
-            color: "#0f172a",
-            margin: "0 0 4px",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            marginBottom: "16px",
           }}
         >
-          Today's journey
-        </h3>
+          <h3
+            style={{
+              fontSize: "20px",
+              fontWeight: 800,
+              color: "#0f172a",
+              margin: 0,
+              letterSpacing: "-0.02em",
+            }}
+          >
+            Today's journey
+          </h3>
 
-        <p
-          style={{
-            fontSize: "11px",
-            color: "#64748b",
-            margin: "0 0 16px",
-            lineHeight: 1.5,
-          }}
-        >
-          Enter where you travelled from and
-          where you travelled to today.
-        </p>
+          <button
+            type="button"
+            aria-label="More information about today's journey"
+            aria-expanded={showJourneyInfo}
+            onClick={() => setShowJourneyInfo(!showJourneyInfo)}
+            style={{
+              width: "18px",
+              height: "18px",
+              padding: 0,
+              borderRadius: "50%",
+              border: "1.5px solid #94a3b8",
+              background: showJourneyInfo ? "#e8406e" : "white",
+              color: showJourneyInfo ? "white" : "#64748b",
+              fontSize: "12px",
+              fontWeight: 800,
+              lineHeight: "16px",
+              textAlign: "center",
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            i
+          </button>
+        </div>
+
+        {showJourneyInfo && (
+          <div
+            style={{
+              background: "#fff0f5",
+              border: "1px solid #f0d6df",
+              borderRadius: "10px",
+              padding: "10px 12px",
+              marginBottom: "16px",
+              fontSize: "11px",
+              color: "#64748b",
+              lineHeight: 1.5,
+            }}
+          >
+            Enter where you travelled from and where you travelled to today.
+          </div>
+        )}
 
         {/* SOURCE */}
 
@@ -524,118 +531,120 @@ export default function TransportScreen({
         {(userData.distanceKm > 0 || calculatingDistance) && (
           <div
             style={{
-              background: "#f0faf5",
-              border: "1px solid #d8eee2",
+              background: "#fff0f5",
+              border: "1px solid #f0d6df",
               borderRadius: "16px",
               padding: "16px",
             }}
           >
-            {calculatingDistance && (
-              <p
-                style={{
-                  fontSize: "11px",
-                  color: "#64748b",
-                  textAlign: "center",
-                  margin: "0 0 10px",
-                }}
-              >
-                Calculating your journey distance...
-              </p>
-            )}
-
             {!calculatingDistance && userData.distanceKm > 0 && (
               <>
-                <p
+                {/* ONE-WAY DISTANCE */}
+
+                <div
                   style={{
-                    fontSize: "11px",
-                    color: "#64748b",
-                    margin: "0 0 4px",
                     textAlign: "center",
+                    padding: "4px 0 16px",
                   }}
                 >
-                  One-way journey distance
-                </p>
+                  <p
+                    style={{
+                      fontSize: "12px",
+                      color: "#64748b",
+                      margin: "0 0 5px",
+                    }}
+                  >
+                    One-way journey distance
+                  </p>
 
-                <p
-                  style={{
-                    fontSize: "24px",
-                    fontWeight: 800,
-                    color: "#16835b",
-                    margin: "0 0 14px",
-                    textAlign: "center",
-                  }}
-                >
-                  {userData.distanceKm.toFixed(1)} km
-                </p>
+                  <p
+                    style={{
+                      fontSize: "26px",
+                      fontWeight: 800,
+                      color: "#16835b",
+                      margin: 0,
+                      letterSpacing: "-0.02em",
+                    }}
+                  >
+                    {userData.distanceKm.toFixed(1)} km
+                  </p>
+                </div>
 
-                {/* TRIPS */}
-
-                <p
-                  style={{
-                    fontSize: "13px",
-                    fontWeight: 700,
-                    color: "#0f172a",
-                    margin: "0 0 8px",
-                  }}
-                >
-                  How many times did you make
-                  this journey today?
-                </p>
+                {/* NUMBER OF TRIPS */}
 
                 <div
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "center",
-                    gap: "16px",
-                    marginBottom: "14px",
+                    justifyContent: "space-between",
+                    gap: "10px",
+                    marginBottom: "16px",
                   }}
                 >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setUserData({
-                        ...userData,
-                        tripsToday: Math.max(
-                          1,
-                          userData.tripsToday - 1
-                        ),
-                      })
-                    }
-                    disabled={userData.tripsToday <= 1}
+                  <p
                     style={{
-                      width: "38px",
-                      height: "38px",
-                      borderRadius: "50%",
-                      border: "2px solid #f0d6df",
-                      background:
-                        userData.tripsToday <= 1
-                          ? "#f8f8f8"
-                          : "white",
-                      color:
-                        userData.tripsToday <= 1
-                          ? "#cbd5e1"
-                          : "#e8406e",
-                      fontSize: "20px",
+                      fontSize: "14px",
                       fontWeight: 700,
-                      cursor:
-                        userData.tripsToday <= 1
-                          ? "not-allowed"
-                          : "pointer",
+                      color: "#0f172a",
+                      margin: 0,
                     }}
                   >
-                    −
-                  </button>
+                    Number of trips
+                  </p>
 
                   <div
                     style={{
-                      minWidth: "55px",
-                      textAlign: "center",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                      flexShrink: 0,
                     }}
                   >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setUserData({
+                          ...userData,
+                          tripsToday: Math.max(
+                            1,
+                            userData.tripsToday - 1
+                          ),
+                        })
+                      }
+                      disabled={userData.tripsToday <= 1}
+                      aria-label="Decrease number of trips"
+                      style={{
+                        width: "34px",
+                        height: "34px",
+                        borderRadius: "50%",
+                        border: "1.5px solid #f0d6df",
+                        background:
+                          userData.tripsToday <= 1
+                            ? "#f8f8f8"
+                            : "white",
+                        color:
+                          userData.tripsToday <= 1
+                            ? "#cbd5e1"
+                            : "#e8406e",
+                        fontSize: "20px",
+                        fontWeight: 700,
+                        cursor:
+                          userData.tripsToday <= 1
+                            ? "not-allowed"
+                            : "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      −
+                    </button>
+
                     <span
                       style={{
-                        fontSize: "24px",
+                        minWidth: "20px",
+                        textAlign: "center",
+                        fontSize: "20px",
                         fontWeight: 800,
                         color: "#0f172a",
                       }}
@@ -643,39 +652,33 @@ export default function TransportScreen({
                       {userData.tripsToday}
                     </span>
 
-                    <p
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setUserData({
+                          ...userData,
+                          tripsToday: userData.tripsToday + 1,
+                        })
+                      }
+                      aria-label="Increase number of trips"
                       style={{
-                        fontSize: "10px",
-                        color: "#94a3b8",
-                        margin: "2px 0 0",
+                        width: "34px",
+                        height: "34px",
+                        borderRadius: "50%",
+                        border: "1.5px solid #f0d6df",
+                        background: "white",
+                        color: "#e8406e",
+                        fontSize: "20px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
                       }}
                     >
-                      trips
-                    </p>
+                      +
+                    </button>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setUserData({
-                        ...userData,
-                        tripsToday: userData.tripsToday + 1,
-                      })
-                    }
-                    style={{
-                      width: "38px",
-                      height: "38px",
-                      borderRadius: "50%",
-                      border: "2px solid #f0d6df",
-                      background: "white",
-                      color: "#e8406e",
-                      fontSize: "20px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    +
-                  </button>
                 </div>
 
                 {/* TOTAL DISTANCE */}
@@ -684,15 +687,19 @@ export default function TransportScreen({
                   style={{
                     background: "white",
                     borderRadius: "12px",
-                    padding: "11px",
-                    textAlign: "center",
+                    padding: "12px 14px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "8px",
                   }}
                 >
                   <p
                     style={{
-                      fontSize: "10px",
+                      fontSize: "12px",
+                      fontWeight: 700,
                       color: "#64748b",
-                      margin: "0 0 3px",
+                      margin: 0,
                     }}
                   >
                     Total distance today
@@ -700,10 +707,11 @@ export default function TransportScreen({
 
                   <p
                     style={{
-                      fontSize: "18px",
+                      fontSize: "20px",
                       fontWeight: 800,
                       color: "#16835b",
                       margin: 0,
+                      whiteSpace: "nowrap",
                     }}
                   >
                     {totalDistanceToday.toFixed(1)} km
@@ -720,12 +728,12 @@ export default function TransportScreen({
       {usesVehicle && (
         <div
           style={{
-            marginBottom: "22px",
+            marginBottom: "30px",
           }}
         >
           <p
             style={{
-              fontSize: "13px",
+              fontSize: "20px",
               fontWeight: 700,
               color: "#0f172a",
               margin: "0 0 10px",

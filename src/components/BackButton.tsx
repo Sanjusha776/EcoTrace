@@ -1,3 +1,4 @@
+
 interface Props {
   onClick: () => void;
 }
@@ -5,23 +6,33 @@ interface Props {
 export default function BackButton({ onClick }: Props) {
   return (
     <button
+      type="button"
       onClick={onClick}
+      aria-label="Go back"
       style={{
-        background: "white",
-        border: "2px solid #f0d6df",
-        borderRadius: "12px",
+        background: "transparent",
+        border: "none",
+        borderRadius: "8px",
         cursor: "pointer",
-        padding: "8px 14px",
+        padding: "4px",
         display: "flex",
         alignItems: "center",
-        gap: "6px",
-        marginBottom: "20px",
+        justifyContent: "center",
+        marginBottom: "12px",
       }}
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#64748b"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <polyline points="15,18 9,12 15,6" />
       </svg>
-      <span style={{ fontSize: "13px", color: "#64748b", fontWeight: 600 }}>Back</span>
     </button>
   );
 }

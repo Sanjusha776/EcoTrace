@@ -1,6 +1,5 @@
 
 import { useState } from "react";
-
 import SplashScreen from "./screens/SplashScreen";
 import HomeScreen from "./screens/HomeScreen";
 import BasicInfoScreen from "./screens/BasicInfoScreen";
@@ -14,14 +13,9 @@ import RecommendationsScreen from "./screens/RecommendationsScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import ActivitiesScreen from "./screens/ActivitiesScreen";
 import BottomNav from "./components/BottomNav";
-
 import { calculateDailyFootprint } from "./utils/carbonCalculations";
 
-export type Activity =
-  | "transport"
-  | "energy"
-  | "food"
-  | "waste";
+export type Activity = "transport" | "energy" | "food" | "waste";
 
 export type Screen =
   | "splash"
@@ -56,15 +50,12 @@ export interface UserData {
   tripsToday: number;
 
   fuelType: string;
-
   electricity: string;
   cooking: string;
   cookingUsage: string;
   cookingFuel: string;
-
   diet: string;
   meatFrequency: string;
-
   recycledToday: string;
   wasteBagsToday: string;
 
@@ -76,20 +67,11 @@ export interface UserData {
 export interface FootprintHistory {
   date: string;
   activities: Activity[];
-
-  // Total carbon emissions in kg CO2e.
   total: number;
-
   transport: number;
   energy: number;
   food: number;
-
-  // Kept for compatibility with existing components.
-  // This is NOT a waste-emissions value.
-  // It will remain zero.
   waste: number;
-
-  // Estimated physical waste generated in kg.
   wasteKg: number;
 }
 
@@ -115,15 +97,12 @@ export default function App() {
     tripsToday: 1,
 
     fuelType: "",
-
     electricity: "",
     cooking: "",
     cookingUsage: "",
     cookingFuel: "",
-
     diet: "",
     meatFrequency: "",
-
     recycledToday: "",
     wasteBagsToday: "",
 
@@ -139,7 +118,7 @@ export default function App() {
     useState<Activity[]>([]);
 
   const [entryDate, setEntryDate] = useState(() =>
-    new Date().toISOString().slice(0, 10),
+    new Date().toISOString().slice(0, 10)
   );
 
   const [history, setHistory] = useState<FootprintHistory[]>([
@@ -156,13 +135,11 @@ export default function App() {
     {
       date: "15 September",
       activities: ["energy", "food", "waste"],
-      // The old demo value included waste emissions.
-      // The corrected example excludes waste from CO2e.
-      total: 2.7,
+      total: 3.1,
       transport: 0,
       energy: 1.5,
       food: 1.2,
-      waste: 0,
+      waste: 0.4,
       wasteKg: 0,
     },
   ]);
@@ -188,46 +165,8 @@ export default function App() {
   ];
 
   const activeFlow = activityScreens.filter((activity) =>
-    selectedActivities.includes(activity),
+    selectedActivities.includes(activity)
   );
-
-  const formattedEntryDate = new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "long",
-  }).format(new Date(`${entryDate}T12:00:00`));
-
-  const calculateFootprint = (
-    activities: Activity[] = selectedActivities,
-  ) => {
-    const calculated = calculateDailyFootprint(
-      userData,
-      activities,
-    );
-
-    const result: FootprintHistory = {
-      date: formattedEntryDate,
-      activities,
-
-      total: calculated.total,
-
-      transport: calculated.transport,
-      energy: calculated.energy,
-      food: calculated.food,
-
-      // Waste does not contribute to CO2e.
-      waste: 0,
-
-      // Waste is tracked separately in kilograms.
-      wasteKg: calculated.wasteKg,
-    };
-
-    setFootprint(result);
-
-    setHistory((current) => [
-      result,
-      ...current.slice(0, 6),
-    ]);
-  };
 
   const getFlowProps = (activity: Activity) => {
     const index = activeFlow.indexOf(activity);
@@ -237,18 +176,13 @@ export default function App() {
       total: activeFlow.length,
 
       onBack: () =>
-        navigate(
-          index === 0
-            ? "activities"
-            : activeFlow[index - 1],
-        ),
+        navigate(index === 0 ? "activities" : activeFlow[index - 1]),
 
       onContinue: () => {
         if (index < activeFlow.length - 1) {
           navigate(activeFlow[index + 1]);
         } else {
           calculateFootprint();
-
           navigate("loading");
 
           setTimeout(() => {
@@ -257,6 +191,36 @@ export default function App() {
         }
       },
     };
+  };
+
+  const formattedEntryDate = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+  }).format(new Date(`${entryDate}T12:00:00`));
+
+  const calculateFootprint = (activities = selectedActivities) => {
+    const calculated = calculateDailyFootprint(
+      userData,
+      activities
+    );
+
+    const result: FootprintHistory = {
+      date: formattedEntryDate,
+      activities,
+      total: calculated.total,
+      transport: calculated.transport,
+      energy: calculated.energy,
+      food: calculated.food,
+      waste: calculated.waste,
+      wasteKg: calculated.wasteKg,
+    };
+
+    setFootprint(result);
+
+    setHistory((current) => [
+      result,
+      ...current.slice(0, 6),
+    ]);
   };
 
   const startSelectedFlow = () => {
@@ -277,7 +241,6 @@ export default function App() {
         backgroundColor: "#fff5f8",
       }}
     >
-      {/* PHONE FRAME */}
       <div
         className="relative"
         style={{
@@ -291,7 +254,6 @@ export default function App() {
           overflow: "hidden",
         }}
       >
-        {/* SINGLE SCROLL CONTAINER */}
         <div
           className="w-full h-full scrollbar-hide"
           style={{
@@ -307,10 +269,7 @@ export default function App() {
           )}
 
           {screen === "home" && (
-            <HomeScreen
-              navigate={navigate}
-              footprint={footprint}
-            />
+            <HomeScreen navigate={navigate} footprint={footprint} />
           )}
 
           {screen === "activities" && (
@@ -361,6 +320,7 @@ export default function App() {
             <WasteScreen
               userData={userData}
               setUserData={setUserData}
+              energySelected={selectedActivities.includes("energy")}
               {...getFlowProps("waste")}
             />
           )}
@@ -378,10 +338,7 @@ export default function App() {
           )}
 
           {screen === "results" && !footprint && (
-            <HomeScreen
-              navigate={navigate}
-              footprint={null}
-            />
+            <HomeScreen navigate={navigate} footprint={null} />
           )}
 
           {screen === "recommendations" && (
@@ -401,7 +358,6 @@ export default function App() {
           )}
         </div>
 
-        {/* FIXED BOTTOM NAV */}
         {showNav && (
           <div
             style={{
@@ -412,10 +368,7 @@ export default function App() {
               zIndex: 50,
             }}
           >
-            <BottomNav
-              screen={screen}
-              navigate={navigate}
-            />
+            <BottomNav screen={screen} navigate={navigate} />
           </div>
         )}
       </div>
