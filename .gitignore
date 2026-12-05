@@ -57,3 +57,4 @@ CLAUDE.md
 # Platform-managed agent files
 .plugins/
 .opencode-skills/
+.figma/
