@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+
 import SplashScreen from "./screens/SplashScreen";
 import HomeScreen from "./screens/HomeScreen";
 import BasicInfoScreen from "./screens/BasicInfoScreen";
@@ -13,67 +14,15 @@ import RecommendationsScreen from "./screens/RecommendationsScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import ActivitiesScreen from "./screens/ActivitiesScreen";
 import BottomNav from "./components/BottomNav";
+
 import { calculateDailyFootprint } from "./utils/carbonCalculations";
 
-export type Activity = "transport" | "energy" | "food" | "waste";
-
-export type Screen =
-  | "splash"
-  | "home"
-  | "basic"
-  | "activities"
-  | "transport"
-  | "energy"
-  | "food"
-  | "waste"
-  | "loading"
-  | "results"
-  | "recommendations"
-  | "profile";
-
-export interface UserData {
-  ageGroup: string;
-  location: string;
-  householdSize: string;
-
-  sourceLatitude: number | null;
-  sourceLongitude: number | null;
-  destinationLatitude: number | null;
-  destinationLongitude: number | null;
-
-  transport: string;
-  distance: string;
-
-  source: string;
-  destination: string;
-  distanceKm: number;
-  tripsToday: number;
-
-  fuelType: string;
-  electricity: string;
-  cooking: string;
-  cookingUsage: string;
-  cookingFuel: string;
-  diet: string;
-  meatFrequency: string;
-  recycledToday: string;
-  wasteBagsToday: string;
-
-  fromStop: string;
-  toStop: string;
-  busRoute: string;
-}
-
-export interface FootprintHistory {
-  date: string;
-  activities: Activity[];
-  total: number;
-  transport: number;
-  energy: number;
-  food: number;
-  waste: number;
-  wasteKg: number;
-}
+import type {
+  Activity,
+  Screen,
+  UserData,
+  FootprintHistory,
+} from "./types";
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("splash");
@@ -198,7 +147,9 @@ export default function App() {
     month: "long",
   }).format(new Date(`${entryDate}T12:00:00`));
 
-  const calculateFootprint = (activities = selectedActivities) => {
+  const calculateFootprint = (
+    activities: Activity[] = selectedActivities
+  ) => {
     const calculated = calculateDailyFootprint(
       userData,
       activities
@@ -269,7 +220,10 @@ export default function App() {
           )}
 
           {screen === "home" && (
-            <HomeScreen navigate={navigate} footprint={footprint} />
+            <HomeScreen
+              navigate={navigate}
+              footprint={footprint}
+            />
           )}
 
           {screen === "activities" && (
@@ -338,7 +292,10 @@ export default function App() {
           )}
 
           {screen === "results" && !footprint && (
-            <HomeScreen navigate={navigate} footprint={null} />
+            <HomeScreen
+              navigate={navigate}
+              footprint={null}
+            />
           )}
 
           {screen === "recommendations" && (
@@ -368,7 +325,10 @@ export default function App() {
               zIndex: 50,
             }}
           >
-            <BottomNav screen={screen} navigate={navigate} />
+            <BottomNav
+              screen={screen}
+              navigate={navigate}
+            />
           </div>
         )}
       </div>

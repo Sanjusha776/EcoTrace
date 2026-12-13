@@ -1,5 +1,5 @@
 
-import { UserData } from "../App";
+import type { UserData } from "../types";
 import ProgressBar from "../components/ProgressBar";
 import BackButton from "../components/BackButton";
 import ContinueButton from "../components/ContinueButton";
@@ -47,8 +47,14 @@ export default function EnergyScreen({
 
   const cookingDetailsReady =
     !!userData.cooking &&
-    userData.cookingUsage.trim() !== "" &&
-    Number(userData.cookingUsage) > 0 &&
+    (
+      userData.cooking === "electric" ||
+      userData.cooking === "induction" ||
+      (
+        userData.cookingUsage.trim() !== "" &&
+        Number(userData.cookingUsage) > 0
+      )
+    ) &&
     (userData.cooking !== "wood" || !!userData.cookingFuel);
 
   const ready = !!(

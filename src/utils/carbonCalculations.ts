@@ -1,35 +1,37 @@
 
-import type { UserData, Activity } from "../App";
+import type { UserData, Activity } from "../types";
 
 // ==================================================
 // ECOTRACE - CARBON CALCULATION ENGINE
-// Emissions are measured in kg CO2e per day.
+// Daily emissions in kg CO2e (with mixed source boundaries).
 // ==================================================
+
+const DAYS_PER_MONTH = 30.4;
 
 // ==================================================
 // 1. TRANSPORT EMISSION FACTORS
 // ==================================================
 
-export const FUEL_EMISSION_FACTORS = {
-  petrol: 2.27,
-  diesel: 2.64,
-} as const;
-
-export const VEHICLE_MILEAGE = {
-  car: {
-    petrol: 15,
-    diesel: 18,
-    hybrid: 20,
-  },
-  motorbike: {
-    petrol: 45,
-    diesel: 50,
-    hybrid: 45,
-  },
-} as const;
+// India-specific research estimates.
+// Road and rail values are primarily kg CO2 per vehicle-km
+// or passenger-km, not complete lifecycle CO2e.
 
 export const GRID_EMISSION_FACTOR = 0.675;
-// kg CO2e per kWh (provisional India grid factor)
+
+export const VEHICLE_EMISSION_FACTORS = {
+  car: {
+    petrol: 0.140,
+    diesel: 0.126,
+    hybrid: 0.103,
+  },
+  motorbike: {
+    petrol: 0.035,
+    // Diesel and hybrid motorbike values are not available.
+    // Petrol motorbike factor is used as a disclosed proxy.
+    diesel: 0.035,
+    hybrid: 0.035,
+  },
+} as const;
 
 export const EV_ELECTRICITY_USAGE = {
   car: 0.14,
@@ -37,9 +39,9 @@ export const EV_ELECTRICITY_USAGE = {
 } as const;
 
 export const PUBLIC_TRANSPORT_FACTORS = {
-  bus: 0.03675,
-  metro: 0.024,
-  train: 0.017,
+  bus: 0.015,
+  metro: 0.028,
+  train: 0.008,
 } as const;
 
 export function calculateVehicleEmissions(
@@ -59,14 +61,7 @@ export function calculateVehicleEmissions(
     );
   }
 
-  const mileage = VEHICLE_MILEAGE[mode][fuel];
-
-  const factor =
-    fuel === "hybrid"
-      ? FUEL_EMISSION_FACTORS.petrol
-      : FUEL_EMISSION_FACTORS[fuel];
-
-  return (distanceKm / mileage) * factor;
+  return distanceKm * VEHICLE_EMISSION_FACTORS[mode][fuel];
 }
 
 export function calculateTransportEmissions(
@@ -160,10 +155,13 @@ function validNumber(value: string): number {
 // 3. ELECTRICITY EMISSIONS
 // ==================================================
 
+// Monthly household electricity usage estimates in kWh.
+// These are range midpoints/assumptions, not exact readings.
+
 export const ELECTRICITY_USAGE = {
   low: 50,
   medium: 200,
-  high: 350,
+  high: 400,
 } as const;
 
 export function calculateElectricityEmissions(
@@ -183,7 +181,8 @@ export function calculateElectricityEmissions(
     monthlyUnits / getHouseholdCount(householdSize);
 
   return (
-    (householdShare * GRID_EMISSION_FACTOR) / 30
+    (householdShare * GRID_EMISSION_FACTOR) /
+    DAYS_PER_MONTH
   );
 }
 
@@ -192,17 +191,14 @@ export function calculateElectricityEmissions(
 // ==================================================
 
 export const LPG_EMISSION_FACTOR = 2.98;
-
 export const LPG_CYLINDER_KG = 14.2;
 
-export const COOKING_APPLIANCE_POWER = {
-  electric: 1.5,
-  induction: 1.8,
-} as const;
+// Research-derived estimate including upstream impacts
+// and assumptions. Coal is treated as a wood-factor proxy.
 
 export const SOLID_FUEL_FACTORS = {
-  wood: 1.83,
-  coal: 2.42,
+  wood: 0.64,
+  coal: 0.64,
 } as const;
 
 export function calculateCookingEmissions(
@@ -211,35 +207,28 @@ export function calculateCookingEmissions(
   cookingFuel: string,
   householdSize: string,
 ): number {
+  const householdCount = getHouseholdCount(householdSize);
+
+  // Cooking electricity is already included in the
+  // monthly household electricity estimate.
+  // Avoid counting it twice.
+  if (cooking === "electric" || cooking === "induction") {
+    return 0;
+  }
+
   const usage = validNumber(cookingUsage);
 
   if (usage <= 0) {
     return 0;
   }
 
-  const householdCount = getHouseholdCount(householdSize);
-
   if (cooking === "lpg") {
     const monthlyLpgKg = usage * LPG_CYLINDER_KG;
 
-    const monthlyEmissions =
-      monthlyLpgKg * LPG_EMISSION_FACTOR;
-
-    return monthlyEmissions / householdCount / 30;
-  }
-
-  if (cooking === "electric" || cooking === "induction") {
-    const power =
-      COOKING_APPLIANCE_POWER[
-        cooking as keyof typeof COOKING_APPLIANCE_POWER
-      ];
-
-    const dailyElectricity = usage * power;
-
     return (
-      dailyElectricity *
-      GRID_EMISSION_FACTOR /
-      householdCount
+      (monthlyLpgKg * LPG_EMISSION_FACTOR) /
+      householdCount /
+      DAYS_PER_MONTH
     );
   }
 
@@ -289,16 +278,19 @@ export function calculateDailyEnergyEmissions(
 // 6. FOOD EMISSIONS
 // ==================================================
 
+// Daily kg CO2e per person.
+// Research-based estimates and derived values.
+
 export const DIET_EMISSION_FACTORS = {
-  vegan: 0.8,
-  vegetarian: 1.2,
-  "non-veg": 1.8,
+  vegan: 1.2,
+  vegetarian: 1.9,
+  "non-veg": 1.9,
 } as const;
 
 export const MEAT_FREQUENCY_ADJUSTMENTS = {
-  rarely: 0,
+  rarely: 0.1,
   often: 0.2,
-  daily: 0.4,
+  daily: 0.8,
 } as const;
 
 export function calculateFoodEmissions(
@@ -319,54 +311,29 @@ export function calculateFoodEmissions(
       diet as keyof typeof DIET_EMISSION_FACTORS
     ];
 
-  const adjustment =
-    diet === "non-veg"
-      ? MEAT_FREQUENCY_ADJUSTMENTS[
-          meatFrequency as keyof typeof MEAT_FREQUENCY_ADJUSTMENTS
-        ] ?? 0
-      : 0;
+  if (diet !== "non-veg") {
+    return base;
+  }
 
-  return base + adjustment;
+  const adjustment =
+    MEAT_FREQUENCY_ADJUSTMENTS[
+      meatFrequency as keyof typeof MEAT_FREQUENCY_ADJUSTMENTS
+    ];
+
+  return adjustment === undefined ? 0 : base + adjustment;
 }
 
 // ==================================================
 // 7. WASTE DISPOSAL EMISSIONS
 // ==================================================
 
-// One household waste bag is assumed to weigh 0.75 kg.
 export const WASTE_BAG_WEIGHT_KG = 0.75;
 
-// India-relevant landfill methane calculation assumptions.
-// Based on India's national waste inventory and IPCC methodology.
+// Research-based lower-end landfill factor.
+export const LANDFILL_CO2E_FACTOR = 0.60;
 
-export const WASTE_DOC = 0.11;
-export const WASTE_DOC_DECOMPOSABLE = 0.5;
-export const WASTE_METHANE_CORRECTION_FACTOR = 0.4;
-export const WASTE_METHANE_FRACTION = 0.5;
-export const WASTE_OXIDATION_FACTOR = 0;
-export const WASTE_METHANE_RECOVERY = 0;
-
-// Methane GWP over 100 years (IPCC AR5).
-export const METHANE_GWP = 28;
-
-// Simplified diversion assumption:
-// If the user recycles, 35% of the reported waste is assumed
-// to be diverted from landfill.
-export const RECYCLING_DIVERSION_RATE = 0.35;
-
-// Estimated eventual landfill methane emissions per kg of waste.
-// This is the disposal impact attributed to the waste generated,
-// not methane released immediately on the day of disposal.
-
-export const LANDFILL_CO2E_FACTOR =
-  WASTE_DOC *
-  WASTE_DOC_DECOMPOSABLE *
-  WASTE_METHANE_CORRECTION_FACTOR *
-  WASTE_METHANE_FRACTION *
-  (16 / 12) *
-  (1 - WASTE_OXIDATION_FACTOR) *
-  (1 - WASTE_METHANE_RECOVERY) *
-  METHANE_GWP;
+// Assumption: 20% of waste is diverted when recycling is selected.
+export const RECYCLING_DIVERSION_RATE = 0.20;
 
 // Calculate individual share of household waste in kg.
 export function calculateWasteKg(
@@ -382,13 +349,10 @@ export function calculateWasteKg(
   const householdWaste =
     bags * WASTE_BAG_WEIGHT_KG;
 
-  return (
-    householdWaste /
-    getHouseholdCount(householdSize)
-  );
+  return householdWaste / getHouseholdCount(householdSize);
 }
 
-// Calculate waste disposal emissions in kg CO2e.
+// Calculate daily waste disposal emissions in kg CO2e.
 export function calculateWasteEmissions(
   wasteBagsToday: string,
   recycledToday: string,
@@ -471,8 +435,6 @@ export function calculateDailyFootprint(
     food: round(food),
     waste: round(waste),
     wasteKg: round(wasteKg),
-
-    // Waste disposal emissions are now included.
     total: round(transport + energy + food + waste),
   };
 }

@@ -1,5 +1,5 @@
 
-import { UserData } from "../App";
+import type { UserData } from "../types";
 import ProgressBar from "../components/ProgressBar";
 import BackButton from "../components/BackButton";
 import ContinueButton from "../components/ContinueButton";

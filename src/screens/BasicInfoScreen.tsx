@@ -1,4 +1,4 @@
-import { Screen, UserData } from "../App";
+import type { Screen, UserData } from "../types";
 import ProgressBar from "../components/ProgressBar";
 import BackButton from "../components/BackButton";
 import ContinueButton from "../components/ContinueButton";

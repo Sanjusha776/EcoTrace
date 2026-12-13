@@ -1,11 +1,11 @@
 
 import { useEffect, useState } from "react";
 
-import {
+import type {
   Screen,
   FootprintHistory,
   UserData,
-} from "../App";
+} from "../types";
 
 import {
   findBMTCRecommendations,
