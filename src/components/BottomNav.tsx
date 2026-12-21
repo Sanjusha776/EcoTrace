@@ -1,4 +1,5 @@
-import { Screen } from "../App";
+
+import type { Screen } from "../types";
 
 interface Props {
   screen: Screen;
@@ -27,12 +28,15 @@ const ITEMS = [
     ),
   },
   {
-    screen: "recommendations" as Screen,
-    label: "Tips",
+    screen: "weeklyReport" as Screen,
+    label: "Weekly Report",
     icon: (active: boolean) => (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={active ? "#e8406e" : "#b8c0cc"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 2a7 7 0 017 7c0 3.5-2.5 6-4 7.5V18a1 1 0 01-1 1h-4a1 1 0 01-1-1v-1.5C7.5 15 5 12.5 5 9a7 7 0 017-7z" />
-        <line x1="9" y1="21" x2="15" y2="21" />
+        <rect x="3" y="4" width="18" height="17" rx="2" />
+        <line x1="16" y1="2" x2="16" y2="6" />
+        <line x1="8" y1="2" x2="8" y2="6" />
+        <line x1="3" y1="10" x2="21" y2="10" />
+        <path d="M8 14h2v3H8zM14 14h2v3h-2z" />
       </svg>
     ),
   },
@@ -62,23 +66,35 @@ export default function BottomNav({ screen, navigate }: Props) {
     >
       {ITEMS.map((item) => {
         const active = screen === item.screen;
+
         return (
           <button
             key={item.screen}
             onClick={() => navigate(item.screen)}
             style={{
-              background: "none", border: "none", cursor: "pointer",
-              padding: "8px 16px",
-              display: "flex", flexDirection: "column", alignItems: "center", gap: "3px",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              padding: "8px 10px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "3px",
             }}
           >
             {item.icon(active)}
-            <span style={{
-              fontSize: "10px",
-              fontWeight: active ? 700 : 500,
-              color: active ? "#e8406e" : "#b8c0cc",
-              transition: "color 0.18s",
-            }}>{item.label}</span>
+
+            <span
+              style={{
+                fontSize: "10px",
+                fontWeight: active ? 700 : 500,
+                color: active ? "#e8406e" : "#b8c0cc",
+                transition: "color 0.18s",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {item.label}
+            </span>
           </button>
         );
       })}

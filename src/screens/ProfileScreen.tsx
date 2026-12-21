@@ -3,7 +3,7 @@ import {
   Screen,
   FootprintHistory,
   UserData,
-} from "../App";
+} from "../types";
 
 interface Props {
   navigate: (s: Screen) => void;
@@ -272,7 +272,11 @@ export default function ProfileScreen({
                             color: "#0f172a",
                           }}
                         >
-                          {entry.date}
+                          {new Intl.DateTimeFormat("en-GB", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          }).format(new Date(`${entry.date}T12:00:00`))}
                         </span>
 
                         <span

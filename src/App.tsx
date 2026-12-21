@@ -1,6 +1,7 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
+import WeeklyReportScreen from "./screens/WeeklyReportScreen";
 import SplashScreen from "./screens/SplashScreen";
 import HomeScreen from "./screens/HomeScreen";
 import BasicInfoScreen from "./screens/BasicInfoScreen";
@@ -23,6 +24,59 @@ import type {
   UserData,
   FootprintHistory,
 } from "./types";
+
+// Get today's date in local time.
+const getTodayDate = () => {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+// Safely retrieve saved history from localStorage.
+const getSavedHistory = (): FootprintHistory[] => {
+  try {
+    const saved = localStorage.getItem("ecotrace-history");
+
+    if (!saved) return [];
+
+    const parsed = JSON.parse(saved);
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed
+      .filter(
+        (entry): entry is FootprintHistory =>
+          entry &&
+          typeof entry.date === "string" &&
+          !Number.isNaN(Date.parse(entry.date)) &&
+          typeof entry.total === "number"
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.date).getTime() -
+          new Date(a.date).getTime()
+      );
+  } catch {
+    return [];
+  }
+};
+
+// Restore the latest footprint.
+const getSavedFootprint = (): FootprintHistory | null => {
+  try {
+    const saved = localStorage.getItem("ecotrace-footprint");
+
+    if (!saved) return null;
+
+    return JSON.parse(saved) as FootprintHistory;
+  } catch {
+    return null;
+  }
+};
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("splash");
@@ -60,43 +114,52 @@ export default function App() {
     busRoute: "",
   });
 
+  // Restore the latest footprint after refreshing.
   const [footprint, setFootprint] =
-    useState<FootprintHistory | null>(null);
+    useState<FootprintHistory | null>(() => getSavedFootprint());
 
   const [selectedActivities, setSelectedActivities] =
     useState<Activity[]>([]);
 
-  const [entryDate, setEntryDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  );
+  const [entryDate, setEntryDate] = useState(getTodayDate);
 
-  const [history, setHistory] = useState<FootprintHistory[]>([
-    {
-      date: "16 September",
-      activities: ["transport", "food"],
-      total: 3,
-      transport: 1.9,
-      energy: 0,
-      food: 1.1,
-      waste: 0,
-      wasteKg: 0,
-    },
-    {
-      date: "15 September",
-      activities: ["energy", "food", "waste"],
-      total: 3.1,
-      transport: 0,
-      energy: 1.5,
-      food: 1.2,
-      waste: 0.4,
-      wasteKg: 0,
-    },
-  ]);
+  // Restore all saved historical records.
+  const [history, setHistory] =
+    useState<FootprintHistory[]>(() => getSavedHistory());
 
+  // Automatically save complete history whenever it changes.
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "ecotrace-history",
+        JSON.stringify(history)
+      );
+    } catch (error) {
+      console.error("Unable to save footprint history:", error);
+    }
+  }, [history]);
+
+  // Automatically save the latest footprint.
+  useEffect(() => {
+    try {
+      if (footprint) {
+        localStorage.setItem(
+          "ecotrace-footprint",
+          JSON.stringify(footprint)
+        );
+      } else {
+        localStorage.removeItem("ecotrace-footprint");
+      }
+    } catch (error) {
+      console.error("Unable to save latest footprint:", error);
+    }
+  }, [footprint]);
+
+  // Screens that display the bottom navigation.
   const navScreens: Screen[] = [
     "home",
     "results",
-    "recommendations",
+    "weeklyReport",
     "profile",
   ];
 
@@ -106,6 +169,7 @@ export default function App() {
     setScreen(s);
   };
 
+  // Activity flow order.
   const activityScreens: Activity[] = [
     "transport",
     "energy",
@@ -117,6 +181,7 @@ export default function App() {
     selectedActivities.includes(activity)
   );
 
+  // Navigation and calculation for each activity screen.
   const getFlowProps = (activity: Activity) => {
     const index = activeFlow.indexOf(activity);
 
@@ -142,11 +207,7 @@ export default function App() {
     };
   };
 
-  const formattedEntryDate = new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "long",
-  }).format(new Date(`${entryDate}T12:00:00`));
-
+  // Calculate and save the daily carbon footprint.
   const calculateFootprint = (
     activities: Activity[] = selectedActivities
   ) => {
@@ -156,7 +217,7 @@ export default function App() {
     );
 
     const result: FootprintHistory = {
-      date: formattedEntryDate,
+      date: entryDate,
       activities,
       total: calculated.total,
       transport: calculated.transport,
@@ -168,18 +229,30 @@ export default function App() {
 
     setFootprint(result);
 
-    setHistory((current) => [
-      result,
-      ...current.slice(0, 6),
-    ]);
+    // Add the record without deleting older history.
+    // If the same date is calculated again, update that date's record.
+    setHistory((current) => {
+      const updatedHistory = [
+        ...current.filter((item) => item.date !== result.date),
+        result,
+      ];
+
+      return updatedHistory.sort(
+        (a, b) =>
+          new Date(b.date).getTime() -
+          new Date(a.date).getTime()
+      );
+    });
   };
 
+  // Start the selected activity flow.
   const startSelectedFlow = () => {
     if (activeFlow.length) {
       navigate(activeFlow[0]);
     }
   };
 
+  // Save a day with no selected activities.
   const finishEmptyDay = () => {
     calculateFootprint([]);
     navigate("home");
@@ -196,7 +269,9 @@ export default function App() {
         className="relative"
         style={{
           width: "390px",
-          height: "844px",
+          height: "100dvh",
+          minHeight: "844px",
+          maxHeight: "100dvh",
           borderRadius: "40px",
           boxShadow:
             "0 32px 80px rgba(247, 69, 126, 0.18), 0 4px 20px rgba(0,0,0,0.08)",
@@ -304,6 +379,10 @@ export default function App() {
               footprint={footprint}
               userData={userData}
             />
+          )}
+
+          {screen === "weeklyReport" && (
+            <WeeklyReportScreen history={history} />
           )}
 
           {screen === "profile" && (

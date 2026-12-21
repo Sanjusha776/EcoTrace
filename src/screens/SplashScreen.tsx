@@ -1,4 +1,4 @@
-import { Screen } from "../App";
+import { Screen } from "../types";
 
 interface Props {
   navigate: (s: Screen) => void;
@@ -89,9 +89,6 @@ export default function SplashScreen({ navigate }: Props) {
         >
           Start Daily Tracking
         </button>
-        <p style={{ textAlign: "center", fontSize: "12px", color: "#94a3b8", margin: "12px 0 0" }}>
-          Flexible daily check-ins · No account needed
-        </p>
       </div>
     </div>
   );

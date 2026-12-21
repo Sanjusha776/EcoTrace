@@ -13,6 +13,7 @@ export type Screen =
   | "loading"
   | "results"
   | "recommendations"
+  | "weeklyReport"
   | "profile";
 
 export interface UserData {

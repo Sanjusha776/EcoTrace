@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Activity } from "../App";
+import type { Activity } from "../types";
 
 const STEPS = [
   { msg: "Analysing your travel habits...", icon: "🚗" },

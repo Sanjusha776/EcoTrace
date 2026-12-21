@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import type { Activity, Screen } from "../App";
+import type { Activity, Screen } from "../types";
 import BackButton from "../components/BackButton";
 import ContinueButton from "../components/ContinueButton";
 
@@ -479,7 +479,7 @@ export default function ActivitiesScreen({
           margin: "0 0 18px",
         }}
       >
-        Select the activities you want to include.`
+        Select the activities you want to include.
       </p>
 
       {/* ACTIVITIES */}

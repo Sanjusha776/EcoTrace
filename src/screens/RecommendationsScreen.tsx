@@ -1,8 +1,11 @@
-import {
+
+import { useEffect, useState } from "react";
+
+import type {
   Screen,
   FootprintHistory,
   UserData,
-} from "../App";
+} from "../types";
 
 import {
   findBMTCRecommendations,
@@ -13,6 +16,10 @@ interface Props {
   footprint: FootprintHistory | null;
   userData: UserData;
 }
+
+type RouteCandidate = Awaited<
+  ReturnType<typeof findBMTCRecommendations>
+>[number];
 
 const CAT_CONFIG: Record<
   string,
@@ -179,28 +186,72 @@ export default function RecommendationsScreen({
   footprint,
   userData,
 }: Props) {
-  /*
-   * Find BMTC alternatives using the same
-   * source and destination coordinates
-   * calculated on the Transport screen.
-   */
-  const bmtcRecommendations =
-    userData.sourceLatitude !== null &&
-    userData.sourceLongitude !== null &&
-    userData.destinationLatitude !== null &&
-    userData.destinationLongitude !== null
-      ? findBMTCRecommendations(
-          userData.sourceLatitude,
-          userData.sourceLongitude,
-          userData.destinationLatitude,
-          userData.destinationLongitude,
-        )
-      : [];
 
-  /*
-   * Sort categories by emission value
-   * (highest first).
-   */
+  // BMTC recommendations are loaded asynchronously.
+  const [bmtcRecommendations, setBmtcRecommendations] =
+    useState<RouteCandidate[]>([]);
+
+  const [bmtcLoading, setBmtcLoading] = useState(false);
+
+  const [bmtcError, setBmtcError] = useState("");
+
+  useEffect(() => {
+    const hasCoordinates =
+      userData.sourceLatitude !== null &&
+      userData.sourceLongitude !== null &&
+      userData.destinationLatitude !== null &&
+      userData.destinationLongitude !== null;
+
+    if (!hasCoordinates) {
+      setBmtcRecommendations([]);
+      setBmtcLoading(false);
+      setBmtcError("");
+      return;
+    }
+
+    let cancelled = false;
+
+    setBmtcLoading(true);
+    setBmtcError("");
+    setBmtcRecommendations([]);
+
+    findBMTCRecommendations(
+      userData.sourceLatitude!,
+      userData.sourceLongitude!,
+      userData.destinationLatitude!,
+      userData.destinationLongitude!,
+    )
+      .then((results) => {
+        if (!cancelled) {
+          setBmtcRecommendations(results);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error("BMTC recommendation error:", error);
+
+        if (!cancelled) {
+          setBmtcError(
+            "Unable to load BMTC recommendations. Please check the local dataset files."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setBmtcLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    userData.sourceLatitude,
+    userData.sourceLongitude,
+    userData.destinationLatitude,
+    userData.destinationLongitude,
+  ]);
+
+  // Sort categories by emission value, highest first.
   const orderedCats: string[] = footprint
     ? (
         [
@@ -216,8 +267,8 @@ export default function RecommendationsScreen({
               | "transport"
               | "energy"
               | "food"
-              | "waste",
-          ),
+              | "waste"
+          )
         )
         .sort(
           (a, b) =>
@@ -226,7 +277,7 @@ export default function RecommendationsScreen({
             ] as number) -
             (footprint[
               a as keyof FootprintHistory
-            ] as number),
+            ] as number)
         )
     : [
         "transport",
@@ -235,28 +286,17 @@ export default function RecommendationsScreen({
         "waste",
       ];
 
-  /*
-   * Take up to 2 tips per category.
-   */
+  // Take up to two tips per category.
   const shown: typeof TIPS = [];
 
   orderedCats.forEach((cat) => {
-    TIPS.filter(
-      (t) => t.cat === cat,
-    )
+    TIPS.filter((tip) => tip.cat === cat)
       .slice(0, 2)
-      .forEach((t) =>
-        shown.push(t),
-      );
+      .forEach((tip) => shown.push(tip));
   });
 
-  /*
-   * Group displayed tips by category.
-   */
-  const grouped: Record<
-    string,
-    typeof TIPS
-  > = {};
+  // Group tips by category.
+  const grouped: Record<string, typeof TIPS> = {};
 
   shown.forEach((tip) => {
     if (!grouped[tip.cat]) {
@@ -274,17 +314,14 @@ export default function RecommendationsScreen({
         paddingBottom: "88px",
       }}
     >
-      {/* =====================================================
-          HEADER
-      ===================================================== */}
+      {/* HEADER */}
 
       <div
         style={{
           background:
             "linear-gradient(160deg, #edfaf3 0%, #fff5f8 100%)",
           padding: "52px 24px 22px",
-          borderRadius:
-            "0 0 32px 32px",
+          borderRadius: "0 0 32px 32px",
         }}
       >
         <div
@@ -302,8 +339,7 @@ export default function RecommendationsScreen({
             fontWeight: 800,
             color: "#0f172a",
             margin: "0 0 4px",
-            letterSpacing:
-              "-0.02em",
+            letterSpacing: "-0.02em",
           }}
         >
           Green Tips
@@ -322,14 +358,9 @@ export default function RecommendationsScreen({
         </p>
       </div>
 
-      <div
-        style={{
-          padding: "16px 24px",
-        }}
-      >
-        {/* =====================================================
-            NOTE
-        ===================================================== */}
+      <div style={{ padding: "16px 24px" }}>
+
+        {/* NOTE */}
 
         <div
           style={{
@@ -339,18 +370,11 @@ export default function RecommendationsScreen({
             marginBottom: "16px",
             display: "flex",
             gap: "10px",
-            alignItems:
-              "flex-start",
-            border:
-              "1.5px solid #b8e6d0",
+            alignItems: "flex-start",
+            border: "1.5px solid #b8e6d0",
           }}
         >
-          <span
-            style={{
-              fontSize: "18px",
-              flexShrink: 0,
-            }}
-          >
+          <span style={{ fontSize: "18px", flexShrink: 0 }}>
             💬
           </span>
 
@@ -362,18 +386,13 @@ export default function RecommendationsScreen({
               lineHeight: 1.55,
             }}
           >
-            You don't need to do
-            everything at once.
-            Picking even one or
-            two of these habits
-            can make a meaningful
-            difference over time.
+            You don't need to do everything at once.
+            Picking even one or two of these habits can
+            make a meaningful difference over time.
           </p>
         </div>
 
-        {/* =====================================================
-            TIPS GROUPED BY CATEGORY
-        ===================================================== */}
+        {/* TIPS GROUPED BY CATEGORY */}
 
         {orderedCats.map((cat) => {
           const cc = CAT_CONFIG[cat];
@@ -386,17 +405,12 @@ export default function RecommendationsScreen({
           return (
             <div
               key={cat}
-              style={{
-                marginBottom: "20px",
-              }}
+              style={{ marginBottom: "20px" }}
             >
-              {/* Category header */}
-
               <div
                 style={{
                   display: "flex",
-                  alignItems:
-                    "center",
+                  alignItems: "center",
                   gap: "8px",
                   marginBottom: "8px",
                 }}
@@ -406,14 +420,10 @@ export default function RecommendationsScreen({
                     width: "28px",
                     height: "28px",
                     borderRadius: "8px",
-                    background:
-                      cc.bg,
-                    display:
-                      "flex",
-                    alignItems:
-                      "center",
-                    justifyContent:
-                      "center",
+                    background: cc.bg,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                     fontSize: "14px",
                   }}
                 >
@@ -424,8 +434,7 @@ export default function RecommendationsScreen({
                   style={{
                     fontSize: "13px",
                     fontWeight: 700,
-                    color:
-                      cc.color,
+                    color: cc.color,
                   }}
                 >
                   {cc.label}
@@ -434,393 +443,275 @@ export default function RecommendationsScreen({
 
               <div
                 style={{
-                  display:
-                    "flex",
-                  flexDirection:
-                    "column",
+                  display: "flex",
+                  flexDirection: "column",
                   gap: "8px",
                 }}
               >
-                {tips.map(
-                  (tip, i) => {
-                    const imp =
-                      IMPACT[
-                        tip.impact
-                      ];
+                {tips.map((tip, i) => {
+                  const imp = IMPACT[tip.impact];
 
-                    return (
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        background: "white",
+                        borderRadius: "16px",
+                        padding: "14px",
+                        display: "flex",
+                        gap: "12px",
+                        boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+                        borderLeft: `4px solid ${cc.color}`,
+                      }}
+                    >
                       <div
-                        key={i}
                         style={{
-                          background:
-                            "white",
-                          borderRadius:
-                            "16px",
-                          padding:
-                            "14px",
-                          display:
-                            "flex",
-                          gap: "12px",
-                          boxShadow:
-                            "0 2px 8px rgba(0,0,0,0.04)",
-                          borderLeft: `4px solid ${cc.color}`,
+                          width: "40px",
+                          height: "40px",
+                          minWidth: "40px",
+                          borderRadius: "11px",
+                          background: cc.bg,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: "20px",
                         }}
                       >
+                        {tip.icon}
+                      </div>
+
+                      <div style={{ flex: 1 }}>
                         <div
                           style={{
-                            width:
-                              "40px",
-                            height:
-                              "40px",
-                            minWidth:
-                              "40px",
-                            borderRadius:
-                              "11px",
-                            background:
-                              cc.bg,
-                            display:
-                              "flex",
-                            alignItems:
-                              "center",
-                            justifyContent:
-                              "center",
-                            fontSize:
-                              "20px",
+                            display: "flex",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: "6px",
+                            marginBottom: "3px",
                           }}
                         >
-                          {tip.icon}
-                        </div>
-
-                        <div
-                          style={{
-                            flex: 1,
-                          }}
-                        >
-                          <div
+                          <span
                             style={{
-                              display:
-                                "flex",
-                              alignItems:
-                                "center",
-                              flexWrap:
-                                "wrap",
-                              gap: "6px",
-                              marginBottom:
-                                "3px",
+                              fontSize: "13px",
+                              fontWeight: 700,
+                              color: "#0f172a",
                             }}
                           >
-                            <span
-                              style={{
-                                fontSize:
-                                  "13px",
-                                fontWeight:
-                                  700,
-                                color:
-                                  "#0f172a",
-                              }}
-                            >
-                              {tip.title}
-                            </span>
-
-                            <span
-                              style={{
-                                fontSize:
-                                  "9px",
-                                fontWeight:
-                                  700,
-                                borderRadius:
-                                  "99px",
-                                padding:
-                                  "2px 7px",
-                                background:
-                                  imp.bg,
-                                color:
-                                  imp.color,
-                              }}
-                            >
-                              {tip.impact}{" "}
-                              impact
-                            </span>
-                          </div>
-
-                          <p
-                            style={{
-                              margin:
-                                "0 0 6px",
-                              fontSize:
-                                "12px",
-                              color:
-                                "#64748b",
-                              lineHeight:
-                                1.5,
-                            }}
-                          >
-                            {tip.desc}
-                          </p>
+                            {tip.title}
+                          </span>
 
                           <span
                             style={{
-                              fontSize:
-                                "11px",
-                              fontWeight:
-                                700,
-                              color:
-                                cc.color,
-                              background:
-                                cc.bg,
-                              borderRadius:
-                                "7px",
-                              padding:
-                                "2px 8px",
+                              fontSize: "9px",
+                              fontWeight: 700,
+                              borderRadius: "99px",
+                              padding: "2px 7px",
+                              background: imp.bg,
+                              color: imp.color,
                             }}
                           >
-                            Saves{" "}
-                            {
-                              tip.save
-                            }
-                            /yr
+                            {tip.impact} impact
                           </span>
                         </div>
+
+                        <p
+                          style={{
+                            margin: "0 0 6px",
+                            fontSize: "12px",
+                            color: "#64748b",
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {tip.desc}
+                        </p>
+
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            color: cc.color,
+                            background: cc.bg,
+                            borderRadius: "7px",
+                            padding: "2px 8px",
+                          }}
+                        >
+                          Saves {tip.save}/yr
+                        </span>
                       </div>
-                    );
-                  },
-                )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           );
         })}
 
-        {/* =====================================================
-            BMTC RECOMMENDATION
-        ===================================================== */}
+        {/* BMTC RECOMMENDATIONS */}
 
-        {(userData.transport ===
-          "car" ||
-          userData.transport ===
-            "motorbike") &&
-          bmtcRecommendations.length >
-            0 && (
+        {(userData.transport === "car" ||
+          userData.transport === "motorbike") && (
+          <div
+            style={{
+              marginTop: "18px",
+              marginBottom: "20px",
+              padding: "16px",
+              background: "#f0faf5",
+              borderRadius: "18px",
+              border: "1px solid #d8eee2",
+            }}
+          >
             <div
               style={{
-                marginTop: "18px",
-                marginBottom: "20px",
-                padding: "16px",
-                background:
-                  "#f0faf5",
-                borderRadius:
-                  "18px",
-                border:
-                  "1px solid #d8eee2",
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                marginBottom: "6px",
               }}
             >
-              {/* BMTC heading */}
+              <span style={{ fontSize: "24px" }}>🚌</span>
 
-              <div
+              <h3
                 style={{
-                  display:
-                    "flex",
-                  alignItems:
-                    "center",
-                  gap: "10px",
-                  marginBottom:
-                    "6px",
+                  fontSize: "16px",
+                  fontWeight: 800,
+                  color: "#0f172a",
+                  margin: 0,
                 }}
               >
-                <span
-                  style={{
-                    fontSize:
-                      "24px",
-                  }}
-                >
-                  🚌
-                </span>
+                Try BMTC for this journey
+              </h3>
+            </div>
 
-                <h3
-                  style={{
-                    fontSize:
-                      "16px",
-                    fontWeight:
-                      800,
-                    color:
-                      "#0f172a",
-                    margin: 0,
-                  }}
-                >
-                  Try BMTC for
-                  this journey
-                </h3>
-              </div>
+            <p
+              style={{
+                fontSize: "11px",
+                color: "#64748b",
+                margin: "0 0 14px",
+                lineHeight: 1.5,
+              }}
+            >
+              You travelled by{" "}
+              {userData.transport === "car"
+                ? "car"
+                : "motorbike"}{" "}
+              today. Here are possible BMTC alternatives
+              near your journey.
+            </p>
 
-              <p
-                style={{
-                  fontSize:
-                    "11px",
-                  color:
-                    "#64748b",
-                  margin:
-                    "0 0 14px",
-                  lineHeight:
-                    1.5,
-                }}
-              >
-                You travelled by{" "}
-                {userData.transport ===
-                "car"
-                  ? "car"
-                  : "motorbike"}{" "}
-                today. Here are
-                possible BMTC
-                alternatives near
-                your journey.
+            {bmtcLoading && (
+              <p style={{ fontSize: "12px", color: "#64748b" }}>
+                Finding nearby BMTC routes...
               </p>
+            )}
 
-              {/* Route cards */}
+            {bmtcError && (
+              <p style={{ fontSize: "12px", color: "#e8406e" }}>
+                {bmtcError}
+              </p>
+            )}
 
+            {!bmtcLoading &&
+              !bmtcError &&
+              bmtcRecommendations.length === 0 && (
+                <p style={{ fontSize: "12px", color: "#64748b" }}>
+                  No matching BMTC routes were found near these locations.
+                </p>
+              )}
+
+            {bmtcRecommendations.length > 0 && (
               <div
                 style={{
-                  display:
-                    "flex",
-                  flexDirection:
-                    "column",
+                  display: "flex",
+                  flexDirection: "column",
                   gap: "10px",
                 }}
               >
-                {bmtcRecommendations.map(
-                  (recommendation) => (
+                {bmtcRecommendations.map((recommendation, index) => (
+                  <div
+                    key={`${recommendation.route}-${recommendation.directionId}-${index}`}
+                    style={{
+                      background: "white",
+                      borderRadius: "14px",
+                      padding: "13px",
+                      border: "1px solid #d8eee2",
+                    }}
+                  >
                     <div
-                      key={
-                        recommendation.route
-                      }
                       style={{
-                        background:
-                          "white",
-                        borderRadius:
-                          "14px",
-                        padding:
-                          "13px",
-                        border:
-                          "1px solid #d8eee2",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "8px",
                       }}
                     >
-                      <div
+                      <span
                         style={{
-                          display:
-                            "flex",
-                          justifyContent:
-                            "space-between",
-                          alignItems:
-                            "center",
-                          marginBottom:
-                            "8px",
+                          fontSize: "16px",
+                          fontWeight: 800,
+                          color: "#16835b",
                         }}
                       >
-                        <span
-                          style={{
-                            fontSize:
-                              "16px",
-                            fontWeight:
-                              800,
-                            color:
-                              "#16835b",
-                          }}
-                        >
-                          🚌{" "}
-                          {
-                            recommendation.route
-                          }
-                        </span>
+                        🚌 {recommendation.route}
+                      </span>
 
-                        <span
-                          style={{
-                            fontSize:
-                              "10px",
-                            color:
-                              "#64748b",
-                          }}
-                        >
-                          {
-                            recommendation.totalWalkingDistanceKm.toFixed(
-                              1,
-                            )
-                          }{" "}
-                          km walking
-                        </span>
-                      </div>
-
-                      <p
+                      <span
                         style={{
-                          fontSize:
-                            "11px",
-                          color:
-                            "#334155",
-                          margin:
-                            "0 0 5px",
-                          lineHeight:
-                            1.5,
+                          fontSize: "10px",
+                          color: "#64748b",
                         }}
                       >
-                        <strong>
-                          Board at:
-                        </strong>{" "}
-                        {
-                          recommendation.fromStop
-                        }
-                      </p>
-
-                      <p
-                        style={{
-                          fontSize:
-                            "11px",
-                          color:
-                            "#334155",
-                          margin: 0,
-                          lineHeight:
-                            1.5,
-                        }}
-                      >
-                        <strong>
-                          Get down at:
-                        </strong>{" "}
-                        {
-                          recommendation.toStop
-                        }
-                      </p>
+                        {recommendation.totalWalkingDistanceKm !== null
+                          ? `${recommendation.totalWalkingDistanceKm.toFixed(1)} km walking`
+                          : "Walking distance unavailable"}
+                      </span>
                     </div>
-                  ),
-                )}
+
+                    <p
+                      style={{
+                        fontSize: "11px",
+                        color: "#334155",
+                        margin: "0 0 5px",
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      <strong>Board at:</strong>{" "}
+                      {recommendation.fromStop}
+                    </p>
+
+                    <p
+                      style={{
+                        fontSize: "11px",
+                        color: "#334155",
+                        margin: 0,
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      <strong>Get down at:</strong>{" "}
+                      {recommendation.toStop}
+                    </p>
+                  </div>
+                ))}
               </div>
+            )}
 
-              {/* Data note */}
+            <p
+              style={{
+                fontSize: "9px",
+                color: "#94a3b8",
+                margin: "12px 0 0",
+                lineHeight: 1.4,
+              }}
+            >
+              Route suggestions are based on BMTC stop and
+              route data available to EcoTrace.
+            </p>
+          </div>
+        )}
 
-              <p
-                style={{
-                  fontSize:
-                    "9px",
-                  color:
-                    "#94a3b8",
-                  margin:
-                    "12px 0 0",
-                  lineHeight:
-                    1.4,
-                }}
-              >
-                Route suggestions
-                are based on BMTC
-                stop and route data
-                available to
-                EcoTrace.
-              </p>
-            </div>
-          )}
-
-        {/* =====================================================
-            BACK TO RESULTS
-        ===================================================== */}
+        {/* BACK TO RESULTS */}
 
         <button
-          onClick={() =>
-            navigate("results")
-          }
+          onClick={() => navigate("results")}
           style={{
             width: "100%",
             padding: "15px",
@@ -829,8 +720,7 @@ export default function RecommendationsScreen({
             color: "#e8406e",
             fontSize: "14px",
             fontWeight: 700,
-            border:
-              "2px solid #f2c4d4",
+            border: "2px solid #f2c4d4",
             cursor: "pointer",
             marginTop: "4px",
           }}

@@ -475,54 +475,6 @@ export default function ResultsScreen({
       ================================================== */}
 
       <div style={{ padding: "18px 24px" }}>
-        {/* INTERPRETATION */}
-
-        <div
-          style={{
-            background: "white",
-            borderRadius: "18px",
-            padding: "14px 16px",
-            marginBottom: "18px",
-            display: "flex",
-            gap: "12px",
-            alignItems: "flex-start",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-          }}
-        >
-          <span style={{ fontSize: "26px", flexShrink: 0 }}>
-            {interp.emoji}
-          </span>
-
-          <div>
-            <p
-              style={{
-                fontSize: "13px",
-                fontWeight: 700,
-                color: interp.color,
-                margin: "0 0 3px",
-              }}
-            >
-              {interp.label}
-            </p>
-
-            <p
-              style={{
-                fontSize: "12px",
-                color: "#64748b",
-                margin: 0,
-                lineHeight: 1.5,
-              }}
-            >
-              {footprint.total <= 0
-                ? "No carbon-emitting activities were recorded for this day. You can check in again whenever you have activities to record."
-                : footprint.total < 2.5
-                  ? "This was a lower-impact day. Small actions are adding up."
-                  : footprint.total < 4.5
-                    ? "This was a moderate-impact day. There are still simple ways to reduce it."
-                    : "This was a higher-impact day. The tips below can help you reduce it."}
-            </p>
-          </div>
-        </div>
 
         {/* ==================================================
             CARBON EMISSION BREAKDOWN

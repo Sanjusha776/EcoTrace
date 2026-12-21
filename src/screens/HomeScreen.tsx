@@ -1,4 +1,4 @@
-import { Screen, FootprintHistory } from "../App";
+import { Screen, FootprintHistory } from "../types";
 
 interface Props {
   navigate: (s: Screen) => void;
