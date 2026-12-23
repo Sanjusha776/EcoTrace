@@ -58,3 +58,8 @@ CLAUDE.md
 .plugins/
 .opencode-skills/
 .figma/
+
+# Local HTTPS certificates
+*.pem
+*.key
+*.der

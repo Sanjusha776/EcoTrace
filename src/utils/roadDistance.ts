@@ -1,6 +1,5 @@
 
-const BACKEND_URL = "http://localhost:3001";
-
+const BACKEND_URL = `https://${window.location.hostname}:3001`;
 export interface WalkingRoute {
   distanceKm: number;
   durationMinutes: number | null;

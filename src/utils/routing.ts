@@ -206,7 +206,7 @@ export async function calculateDistance(
 
   const request = (async () => {
     const response = await fetch(
-      "http://localhost:3001/api/route-distance",
+      `https://${window.location.hostname}:3001/api/route-distance`,
       {
         method: "POST",
         headers: {

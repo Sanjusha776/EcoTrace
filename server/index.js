@@ -2,6 +2,8 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import https from "node:https";
+import fs from "node:fs";
 
 dotenv.config({ path: "server/.env" });
 
@@ -9,11 +11,19 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 // =====================================================
+// HTTPS CERTIFICATES
+// =====================================================
+
+const httpsOptions = {
+  key: fs.readFileSync("./192.168.1.5+2-key.pem"),
+  cert: fs.readFileSync("./192.168.1.5+2.pem"),
+};
+
+// =====================================================
 // MIDDLEWARE
 // =====================================================
 
 app.use(cors());
-
 app.use(express.json());
 
 // =====================================================
@@ -22,7 +32,7 @@ app.use(express.json());
 
 app.get("/", (req, res) => {
   res.json({
-    message: "EcoTrace backend is running!",
+    message: "EcoTrace backend is running securely!",
   });
 });
 
@@ -236,12 +246,12 @@ app.post("/api/walking-distance", async (req, res) => {
 });
 
 // =====================================================
-// START SERVER
+// START HTTPS SERVER
 // =====================================================
 
-app.listen(PORT, () => {
+https.createServer(httpsOptions, app).listen(PORT, "0.0.0.0", () => {
   console.log(
-    `EcoTrace backend running at http://localhost:${PORT}`
+    `EcoTrace HTTPS backend running at https://192.168.1.5:${PORT}`
   );
 
   console.log("ORS endpoint:", ORS_BASE_URL);

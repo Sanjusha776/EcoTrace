@@ -18,6 +18,14 @@ import BottomNav from "./components/BottomNav";
 
 import { calculateDailyFootprint } from "./utils/carbonCalculations";
 
+import {
+  migrateLocalStorage,
+  getHistory,
+  saveHistory,
+  getLatestFootprint,
+  saveLatestFootprint,
+} from "./utils/storage";
+
 import type {
   Activity,
   Screen,
@@ -34,48 +42,6 @@ const getTodayDate = () => {
   const day = String(today.getDate()).padStart(2, "0");
 
   return `${year}-${month}-${day}`;
-};
-
-// Safely retrieve saved history from localStorage.
-const getSavedHistory = (): FootprintHistory[] => {
-  try {
-    const saved = localStorage.getItem("ecotrace-history");
-
-    if (!saved) return [];
-
-    const parsed = JSON.parse(saved);
-
-    if (!Array.isArray(parsed)) return [];
-
-    return parsed
-      .filter(
-        (entry): entry is FootprintHistory =>
-          entry &&
-          typeof entry.date === "string" &&
-          !Number.isNaN(Date.parse(entry.date)) &&
-          typeof entry.total === "number"
-      )
-      .sort(
-        (a, b) =>
-          new Date(b.date).getTime() -
-          new Date(a.date).getTime()
-      );
-  } catch {
-    return [];
-  }
-};
-
-// Restore the latest footprint.
-const getSavedFootprint = (): FootprintHistory | null => {
-  try {
-    const saved = localStorage.getItem("ecotrace-footprint");
-
-    if (!saved) return null;
-
-    return JSON.parse(saved) as FootprintHistory;
-  } catch {
-    return null;
-  }
 };
 
 export default function App() {
@@ -114,48 +80,64 @@ export default function App() {
     busRoute: "",
   });
 
-  // Restore the latest footprint after refreshing.
+  // Latest calculated footprint.
   const [footprint, setFootprint] =
-    useState<FootprintHistory | null>(() => getSavedFootprint());
+    useState<FootprintHistory | null>(null);
 
   const [selectedActivities, setSelectedActivities] =
     useState<Activity[]>([]);
 
   const [entryDate, setEntryDate] = useState(getTodayDate);
 
-  // Restore all saved historical records.
+  // Saved footprint history.
   const [history, setHistory] =
-    useState<FootprintHistory[]>(() => getSavedHistory());
+    useState<FootprintHistory[]>([]);
 
-  // Automatically save complete history whenever it changes.
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        "ecotrace-history",
-        JSON.stringify(history)
-      );
-    } catch (error) {
-      console.error("Unable to save footprint history:", error);
-    }
-  }, [history]);
+  // Indicates whether IndexedDB data has finished loading.
+  const [storageReady, setStorageReady] = useState(false);
 
-  // Automatically save the latest footprint.
+  // Migrate existing localStorage data and load IndexedDB data.
   useEffect(() => {
-    try {
-      if (footprint) {
-        localStorage.setItem(
-          "ecotrace-footprint",
-          JSON.stringify(footprint)
-        );
-      } else {
-        localStorage.removeItem("ecotrace-footprint");
+    const initializeStorage = async () => {
+      try {
+        // Migrate old localStorage data before loading IndexedDB.
+        await migrateLocalStorage();
+
+        const [savedHistory, savedFootprint] = await Promise.all([
+          getHistory(),
+          getLatestFootprint(),
+        ]);
+
+        setHistory(savedHistory);
+        setFootprint(savedFootprint);
+      } catch (error) {
+        console.error("Could not initialize IndexedDB:", error);
+      } finally {
+        setStorageReady(true);
       }
-    } catch (error) {
-      console.error("Unable to save latest footprint:", error);
-    }
-  }, [footprint]);
+    };
 
-  // Screens that display the bottom navigation.
+    initializeStorage();
+  }, []);
+
+  // Save history whenever it changes.
+  useEffect(() => {
+    if (!storageReady) return;
+
+    saveHistory(history).catch((error) => {
+      console.error("Could not save footprint history:", error);
+    });
+  }, [history, storageReady]);
+
+  // Save the latest footprint whenever it changes.
+  useEffect(() => {
+    if (!storageReady) return;
+
+    saveLatestFootprint(footprint).catch((error) => {
+      console.error("Could not save the latest footprint:", error);
+    });
+  }, [footprint, storageReady]);
+
   const navScreens: Screen[] = [
     "home",
     "results",
@@ -169,7 +151,6 @@ export default function App() {
     setScreen(s);
   };
 
-  // Activity flow order.
   const activityScreens: Activity[] = [
     "transport",
     "energy",
@@ -181,7 +162,6 @@ export default function App() {
     selectedActivities.includes(activity)
   );
 
-  // Navigation and calculation for each activity screen.
   const getFlowProps = (activity: Activity) => {
     const index = activeFlow.indexOf(activity);
 
@@ -207,7 +187,6 @@ export default function App() {
     };
   };
 
-  // Calculate and save the daily carbon footprint.
   const calculateFootprint = (
     activities: Activity[] = selectedActivities
   ) => {
@@ -229,30 +208,25 @@ export default function App() {
 
     setFootprint(result);
 
-    // Add the record without deleting older history.
-    // If the same date is calculated again, update that date's record.
-    setHistory((current) => {
-      const updatedHistory = [
-        ...current.filter((item) => item.date !== result.date),
-        result,
-      ];
-
-      return updatedHistory.sort(
-        (a, b) =>
-          new Date(b.date).getTime() -
-          new Date(a.date).getTime()
-      );
-    });
+    // Replace an existing entry for the same date.
+    // Keep the newest entries first and retain a maximum of 7.
+    setHistory((current) =>
+      [result, ...current.filter((item) => item.date !== result.date)]
+        .sort(
+          (a, b) =>
+            new Date(b.date).getTime() -
+            new Date(a.date).getTime()
+        )
+        .slice(0, 7)
+    );
   };
 
-  // Start the selected activity flow.
   const startSelectedFlow = () => {
     if (activeFlow.length) {
       navigate(activeFlow[0]);
     }
   };
 
-  // Save a day with no selected activities.
   const finishEmptyDay = () => {
     calculateFootprint([]);
     navigate("home");
@@ -269,9 +243,7 @@ export default function App() {
         className="relative"
         style={{
           width: "390px",
-          height: "100dvh",
-          minHeight: "844px",
-          maxHeight: "100dvh",
+          height: "844px",
           borderRadius: "40px",
           boxShadow:
             "0 32px 80px rgba(247, 69, 126, 0.18), 0 4px 20px rgba(0,0,0,0.08)",
@@ -382,7 +354,9 @@ export default function App() {
           )}
 
           {screen === "weeklyReport" && (
-            <WeeklyReportScreen history={history} />
+            <WeeklyReportScreen
+              history={history}
+            />
           )}
 
           {screen === "profile" && (
