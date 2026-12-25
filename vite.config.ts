@@ -11,10 +11,13 @@ import siteConfiguration from './.figma/make/site.json'
 export default defineConfig(({ mode }) => {
   const emitSourcemaps = mode === 'development'
 
-  const httpsOptions = {
-    key: fs.readFileSync('./192.168.1.5+2-key.pem'),
-    cert: fs.readFileSync('./192.168.1.5+2.pem'),
-  }
+  const httpsOptions =
+  mode === 'development'
+    ? {
+        key: fs.readFileSync('./192.168.1.5+2-key.pem'),
+        cert: fs.readFileSync('./192.168.1.5+2.pem'),
+      }
+    : undefined
 
   return {
     base: process.env.FIGMA_PUBLIC_URL
