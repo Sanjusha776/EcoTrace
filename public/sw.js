@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "ecotrace-cache-v7";
+const CACHE_NAME = "ecotrace-cache-v8";
 
 const STATIC_FILES = [
   "/manifest.webmanifest",
