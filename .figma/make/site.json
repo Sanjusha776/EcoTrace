@@ -1,0 +1,11 @@
+{
+  "title": "EcoTrace",
+  "description": "This mobile-first carbon footprint calculator helps students and young adults estimate their emissions from daily activities, offering personalized insights and actionable recommendations for sustainability.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

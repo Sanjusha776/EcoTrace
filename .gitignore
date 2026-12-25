@@ -63,3 +63,6 @@ CLAUDE.md
 *.pem
 *.key
 *.der
+
+!.figma/make/
+!.figma/make/site.json
