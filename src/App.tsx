@@ -71,7 +71,6 @@ export default function App() {
     cookingUsage: "",
     cookingFuel: "",
     diet: "",
-    meatFrequency: "",
     recycledToday: "",
     wasteBagsToday: "",
 

@@ -14,15 +14,24 @@ interface Props {
 }
 
 const DIETS = [
-  { id: "vegan", icon: "🌱", label: "Vegan", sub: "No animal products" },
-  { id: "vegetarian", icon: "🥗", label: "Vegetarian", sub: "No meat or fish" },
-  { id: "non-veg", icon: "🍗", label: "Non-Vegetarian", sub: "Includes meat or fish" },
-];
-
-const MEAT_FREQ = [
-  { id: "rarely", label: "Rarely", sub: "1–2 times/week" },
-  { id: "often", label: "Often", sub: "3–5 times/week" },
-  { id: "daily", label: "Daily", sub: "Most meals" },
+  {
+    id: "vegan",
+    icon: "🌱",
+    label: "Vegan",
+    sub: "Only plant-based food",
+  },
+  {
+    id: "vegetarian",
+    icon: "🥗",
+    label: "Vegetarian",
+    sub: "No meat or fish",
+  },
+  {
+    id: "non-veg",
+    icon: "🍗",
+    label: "Non-Vegetarian",
+    sub: "Includes meat or fish",
+  },
 ];
 
 const COLORS = {
@@ -44,12 +53,7 @@ export default function FoodScreen({
   const set = (k: keyof UserData, v: string) =>
     setUserData({ ...userData, [k]: v });
 
-  const showMeat = userData.diet === "non-veg";
-
-  const ready = !!(
-    userData.diet &&
-    (showMeat ? userData.meatFrequency : true)
-  );
+  const ready = !!userData.diet;
 
   const headingStyle: React.CSSProperties = {
     fontSize: "20px",
@@ -111,15 +115,15 @@ export default function FoodScreen({
             letterSpacing: "-0.02em",
           }}
         >
-          Your Diet
+          Today's Food
         </h1>
       </div>
 
-      {/* DIET TYPE */}
+      {/* FOOD TYPE */}
 
-      <div style={{ marginBottom: showMeat ? "30px" : "32px" }}>
+      <div style={{ marginBottom: "32px" }}>
         <p style={headingStyle}>
-          How would you describe your diet?
+          What type of food did you eat today?
         </p>
 
         <div
@@ -203,119 +207,6 @@ export default function FoodScreen({
           })}
         </div>
       </div>
-
-      {/* MEAT FREQUENCY */}
-
-      {showMeat && (
-        <div
-          style={{
-            marginBottom: "32px",
-            background: "#F4F9FC",
-            borderRadius: "16px",
-            padding: "16px",
-            border: "1.5px solid #D4E7F4",
-          }}
-        >
-          <p style={headingStyle}>
-            How often do you eat meat or fish?
-          </p>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "8px",
-            }}
-          >
-            {MEAT_FREQ.map((f) => {
-              const sel = userData.meatFrequency === f.id;
-
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => set("meatFrequency", f.id)}
-                  style={{
-                    padding: "11px 14px",
-                    borderRadius: "12px",
-                    border: `2px solid ${
-                      sel
-                        ? COLORS.selectedBorder
-                        : COLORS.unselectedBorder
-                    }`,
-                    background: sel
-                      ? COLORS.selectedBackground
-                      : "white",
-                    cursor: "pointer",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    transition: "all 0.18s",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: "13px",
-                      fontWeight: 700,
-                      color: sel
-                        ? COLORS.selectedText
-                        : "#0f172a",
-                    }}
-                  >
-                    {f.label}
-                  </span>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "11px",
-                        color: "#94a3b8",
-                      }}
-                    >
-                      {f.sub}
-                    </span>
-
-                    {sel && (
-                      <div
-                        style={{
-                          width: "18px",
-                          height: "18px",
-                          borderRadius: "50%",
-                          background: COLORS.checkBackground,
-                          border: `1px solid ${COLORS.checkBackground}`,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          flexShrink: 0,
-                        }}
-                      >
-                        <svg
-                          width="9"
-                          height="9"
-                          viewBox="0 0 12 12"
-                          fill="none"
-                          stroke="white"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <polyline points="2,6 5,9 10,3" />
-                        </svg>
-                      </div>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       <ContinueButton
         onClick={onContinue}

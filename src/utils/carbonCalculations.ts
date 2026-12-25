@@ -279,23 +279,18 @@ export function calculateDailyEnergyEmissions(
 // ==================================================
 
 // Daily kg CO2e per person.
-// Research-based estimates and derived values.
+// Uses the food category selected for the current day.
+// The non-vegetarian value preserves the previous
+// daily-meat estimate (1.9 + 0.8).
 
 export const DIET_EMISSION_FACTORS = {
   vegan: 1.2,
   vegetarian: 1.9,
-  "non-veg": 1.9,
-} as const;
-
-export const MEAT_FREQUENCY_ADJUSTMENTS = {
-  rarely: 0.1,
-  often: 0.2,
-  daily: 0.8,
+  "non-veg": 2.7,
 } as const;
 
 export function calculateFoodEmissions(
   diet: string,
-  meatFrequency: string,
 ): number {
   if (
     !Object.prototype.hasOwnProperty.call(
@@ -306,21 +301,9 @@ export function calculateFoodEmissions(
     return 0;
   }
 
-  const base =
-    DIET_EMISSION_FACTORS[
-      diet as keyof typeof DIET_EMISSION_FACTORS
-    ];
-
-  if (diet !== "non-veg") {
-    return base;
-  }
-
-  const adjustment =
-    MEAT_FREQUENCY_ADJUSTMENTS[
-      meatFrequency as keyof typeof MEAT_FREQUENCY_ADJUSTMENTS
-    ];
-
-  return adjustment === undefined ? 0 : base + adjustment;
+  return DIET_EMISSION_FACTORS[
+    diet as keyof typeof DIET_EMISSION_FACTORS
+  ];
 }
 
 // ==================================================
@@ -405,10 +388,7 @@ export function calculateDailyFootprint(
     : 0;
 
   const food = activities.includes("food")
-    ? calculateFoodEmissions(
-        userData.diet,
-        userData.meatFrequency,
-      )
+    ? calculateFoodEmissions(userData.diet)
     : 0;
 
   const wasteKg = activities.includes("waste")

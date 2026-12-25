@@ -3,27 +3,44 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import https from "node:https";
+import http from "node:http";
 import fs from "node:fs";
 
 dotenv.config({ path: "server/.env" });
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
 // =====================================================
-// HTTPS CERTIFICATES
+// CORS
 // =====================================================
 
-const httpsOptions = {
-  key: fs.readFileSync("./192.168.1.5+2-key.pem"),
-  cert: fs.readFileSync("./192.168.1.5+2.pem"),
-};
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  "http://localhost:5173",
+  "https://localhost:5173",
+  "http://localhost:4173",
+  "https://localhost:4173",
+  "https://192.168.1.5:4173",
+  "https://192.168.1.5:5173",
+].filter(Boolean);
 
-// =====================================================
-// MIDDLEWARE
-// =====================================================
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin)
+      ) {
+        return callback(null, true);
+      }
 
-app.use(cors());
+      return callback(new Error("Origin not allowed by CORS."));
+    },
+  })
+);
+
 app.use(express.json());
 
 // =====================================================
@@ -179,7 +196,6 @@ app.post("/api/route-distance", async (req, res) => {
         summary.duration / 60
       ),
     });
-
   } catch (error) {
     console.error("Route calculation error:", error);
 
@@ -234,7 +250,6 @@ app.post("/api/walking-distance", async (req, res) => {
         (distance / 1000).toFixed(2)
       ),
     });
-
   } catch (error) {
     console.error("Walking distance error:", error);
 
@@ -246,13 +261,43 @@ app.post("/api/walking-distance", async (req, res) => {
 });
 
 // =====================================================
-// START HTTPS SERVER
+// START SERVER
 // =====================================================
 
-https.createServer(httpsOptions, app).listen(PORT, "0.0.0.0", () => {
-  console.log(
-    `EcoTrace HTTPS backend running at https://192.168.1.5:${PORT}`
-  );
+if (IS_PRODUCTION) {
+  // Render provides public HTTPS and forwards requests
+  // to the application through its internal HTTP port.
 
-  console.log("ORS endpoint:", ORS_BASE_URL);
-});
+  http.createServer(app).listen(PORT, "0.0.0.0", () => {
+    console.log(`EcoTrace production backend running on port ${PORT}`);
+  });
+} else {
+  // Local development continues using mkcert HTTPS.
+
+  const keyPath = "./192.168.1.5+2-key.pem";
+  const certPath = "./192.168.1.5+2.pem";
+
+  if (
+    !fs.existsSync(keyPath) ||
+    !fs.existsSync(certPath)
+  ) {
+    console.error("Local HTTPS certificates are missing.");
+    process.exit(1);
+  }
+
+  const httpsOptions = {
+    key: fs.readFileSync(keyPath),
+    cert: fs.readFileSync(certPath),
+  };
+
+  https.createServer(httpsOptions, app).listen(
+    PORT,
+    "0.0.0.0",
+    () => {
+      console.log(
+        `EcoTrace local HTTPS backend running at https://192.168.1.5:${PORT}`
+      );
+      console.log("ORS endpoint:", ORS_BASE_URL);
+    }
+  );
+}

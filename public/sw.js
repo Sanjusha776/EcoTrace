@@ -1,10 +1,10 @@
 
-const CACHE_NAME = "ecotrace-cache-v4";
+const CACHE_NAME = "ecotrace-cache-v6";
 
 const STATIC_FILES = [
   "/manifest.webmanifest",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png"
+  "/icons/ecotrace-icon-192.png",
+  "/icons/ecotrace-icon-512.png"
 ];
 
 // Install service worker and cache essential app files.

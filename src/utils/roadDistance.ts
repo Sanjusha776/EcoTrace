@@ -1,5 +1,8 @@
 
-const BACKEND_URL = `https://${window.location.hostname}:3001`;
+const BACKEND_URL = (
+  import.meta.env.VITE_BACKEND_URL ||
+  `https://${window.location.hostname}:3001`
+).replace(/\/$/, "");
 export interface WalkingRoute {
   distanceKm: number;
   durationMinutes: number | null;

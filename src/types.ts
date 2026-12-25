@@ -40,7 +40,6 @@ export interface UserData {
   cookingUsage: string;
   cookingFuel: string;
   diet: string;
-  meatFrequency: string;
   recycledToday: string;
   wasteBagsToday: string;
 

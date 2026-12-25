@@ -15,6 +15,11 @@ interface NominatimResult {
   display_name?: string;
 }
 
+const BACKEND_URL = (
+  import.meta.env.VITE_BACKEND_URL ||
+  `https://${window.location.hostname}:3001`
+).replace(/\/$/, "");
+
 // Cache results and in-progress requests.
 const geocodeCache = new Map<string, Promise<Coordinates>>();
 const routeCache = new Map<string, Promise<number>>();
@@ -206,7 +211,7 @@ export async function calculateDistance(
 
   const request = (async () => {
     const response = await fetch(
-      `https://${window.location.hostname}:3001/api/route-distance`,
+      `${BACKEND_URL}/api/route-distance`,
       {
         method: "POST",
         headers: {
